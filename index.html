@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visitas a terreno – SENERCOM</title>
+<meta name="theme-color" content="#003B49">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Visitas terreno">
+<style>
+  :root{--teal:#003B49;--naranja:#CF4520;--durazno:#FBC3AE;--durazno-2:#FDE3D8;--gris-f:#F3F4F6;--gris-b:#E5E7EB;--gris-t:#5B6470;--texto:#1F2937;--verde:#1B7A3D;--rojo:#B3261E;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;background:var(--gris-f);color:var(--texto);min-height:100dvh;font-size:15px;}
+  [hidden]{display:none!important;}
+  header{background:#fff;border-bottom:1px solid var(--gris-b);padding:10px 14px;display:flex;align-items:center;gap:12px;}
+  .logo-header-img{height:42px;width:auto;flex-shrink:0;}
+  header h1{font-size:16px;color:var(--teal);line-height:1.2;}
+  header p{font-size:11px;color:var(--gris-t);margin-top:2px;}
+  #banda-prueba{background:#5B3A8C;color:#fff;text-align:center;font-size:12px;font-weight:600;padding:6px 12px;}
+  #barra-cuenta{background:var(--durazno-2);color:var(--teal);font-size:12.5px;padding:8px 14px;display:flex;align-items:center;gap:10px;}
+  #barra-cuenta span{flex:1;min-width:0;overflow-wrap:anywhere;}
+  #barra-cuenta button{background:#fff;border:1px solid var(--naranja);color:var(--naranja);border-radius:22px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;}
+  nav{background:#fff;display:flex;border-bottom:1px solid var(--gris-b);position:sticky;top:0;z-index:50;}
+  nav button{flex:1;background:none;border:none;border-bottom:3px solid transparent;padding:13px 4px;font:inherit;font-size:13.5px;color:var(--gris-t);cursor:pointer;}
+  nav button.activa{color:var(--naranja);border-bottom-color:var(--naranja);background:var(--durazno-2);font-weight:600;}
+  main{max-width:760px;margin:0 auto;padding:14px 12px 40px;}
+  .card{background:#fff;border-radius:10px;border-top:4px solid var(--naranja);box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 14px;margin-bottom:14px;}
+  .card h2{font-size:15.5px;color:var(--teal);padding-bottom:8px;margin-bottom:12px;border-bottom:1px solid var(--gris-b);}
+  .campo{margin-bottom:13px;min-width:0;}
+  label,.rotulo{display:block;font-size:12.5px;font-weight:600;color:var(--gris-t);margin-bottom:4px;}
+  input[type=text],input[type=date],input[type=time],select,textarea{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--texto);background:#fff;border:1px solid #C9CED6;border-radius:8px;padding:10px 11px;min-height:44px;}
+  textarea{min-height:96px;resize:vertical;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--naranja);box-shadow:0 0 0 2px var(--durazno-2);}
+  button:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+  .fila{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .check{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:400;color:var(--texto);padding:9px 0;margin:0;cursor:pointer;}
+  .check input{width:21px;height:21px;accent-color:var(--naranja);flex-shrink:0;}
+  .btn{font:inherit;font-weight:600;border-radius:22px;padding:12px 18px;min-height:44px;cursor:pointer;border:1px solid var(--naranja);background:#fff;color:var(--naranja);}
+  .btn.lleno{background:var(--naranja);color:#fff;}
+  .btn:disabled{background:var(--gris-b);border-color:var(--gris-b);color:#8A919C;cursor:not-allowed;}
+  .btn.ancho{width:100%;}
+  .btn.chico{padding:7px 13px;min-height:38px;font-size:13.5px;}
+  .acciones{display:flex;gap:10px;flex-wrap:wrap;}
+  .item{border:1px solid var(--gris-b);border-left:4px solid var(--durazno);border-radius:8px;padding:12px 11px 2px;margin-bottom:12px;}
+  .item-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-weight:600;color:var(--teal);}
+  .nota{font-size:13px;color:var(--gris-t);line-height:1.5;margin-bottom:10px;}
+  .aviso{border-radius:8px;padding:11px 12px;font-size:13.5px;line-height:1.5;margin-bottom:12px;background:var(--durazno-2);color:var(--teal);overflow-wrap:anywhere;}
+  .aviso.error{background:#FCE8E6;color:var(--rojo);}
+  .aviso.ok{background:#E6F4EA;color:var(--verde);}
+  .aviso a{color:inherit;font-weight:600;}
+  .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px;}
+  .foto{border:1px solid var(--gris-b);border-radius:8px;overflow:hidden;background:#fff;}
+  .foto img{display:block;width:100%;height:110px;object-fit:cover;}
+  .foto input[type=text]{border:none;border-top:1px solid var(--gris-b);border-radius:0;}
+  .foto button{width:100%;border:none;border-top:1px solid var(--gris-b);background:#fff;color:var(--rojo);font:inherit;font-size:13px;padding:10px;cursor:pointer;}
+  .firma{border:2px dashed #C9CED6;border-radius:8px;background:#fff;margin-bottom:10px;}
+  .firma canvas{display:block;width:100%;height:170px;touch-action:none;}
+  .reg{border:1px solid var(--gris-b);border-radius:8px;padding:12px;margin-bottom:10px;}
+  .reg h3{font-size:14.5px;color:var(--teal);margin-bottom:4px;overflow-wrap:anywhere;}
+  .reg p{font-size:13.5px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line;}
+  .reg .acciones{margin-top:9px;}
+  .reg a.btn{text-decoration:none;display:inline-flex;align-items:center;}
+  .tag{display:inline-block;font-size:12px;font-weight:600;border-radius:12px;padding:2px 10px;margin:0 4px 6px 0;background:var(--gris-b);color:var(--teal);}
+  #presencia .nota{margin-bottom:10px;}
+  #presencia summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;padding:12px 0;}
+  .tag.vencido{background:#FCE8E6;color:var(--rojo);}
+  .tag.cerrado{background:#E6F4EA;color:var(--verde);}
+  .grupo{font-size:13.5px;font-weight:700;color:var(--teal);background:var(--durazno);border-radius:6px;padding:8px 10px;margin:14px 0 8px;overflow-wrap:anywhere;}
+  #espera{position:fixed;inset:0;background:rgba(0,59,73,.6);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font-weight:600;text-align:center;padding:20px;}
+  .rueda{width:44px;height:44px;border:5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:gira .8s linear infinite;}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .manual h3{font-size:14.5px;color:var(--teal);margin:14px 0 6px;}
+  .manual li,.manual p{font-size:14px;line-height:1.6;}
+  .manual ol,.manual ul{padding-left:20px;}
+  .pie-lpdp{background:#fff;color:var(--gris-t);border-top:1px solid var(--gris-b);font-size:11px;text-align:center;padding:10px 16px 14px;line-height:1.5;}
+  #lpdp-banner{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;}
+  .lpdp-caja{background:#fff;width:100%;max-width:620px;border-radius:16px 16px 0 0;padding:20px 20px 26px;max-height:85vh;overflow-y:auto;}
+  .lpdp-caja h3{margin-bottom:12px;font-size:15.5px;color:var(--teal);}
+  .lpdp-caja p{font-size:13px;line-height:1.6;margin-bottom:12px;}
+  .lpdp-caja label{display:flex;gap:10px;background:var(--durazno-2);border-radius:10px;padding:12px;margin-bottom:14px;font-size:13px;color:var(--teal);}
+  .lpdp-caja input{width:20px;height:20px;flex-shrink:0;accent-color:var(--naranja);}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo-header-img" src="logo.png" alt="SENERCOM">
+  <div><h1>Visitas a terreno</h1><p id="cab-codigo"></p></div>
+</header>
+<div id="banda-prueba" hidden>VERSIÓN DE PRUEBA · los datos no son oficiales</div>
+<div id="barra-cuenta"><span id="cuenta-estado">Sin conectar</span><button id="btn-conectar" type="button">Conectar con Google</button></div>
+<nav>
+  <button type="button" data-vista="nueva" class="activa">Nueva visita</button>
+  <button type="button" data-vista="anteriores">Anteriores</button>
+  <button type="button" data-vista="compromisos">Compromisos</button>
+  <button type="button" data-vista="manual">Manual</button>
+</nav>
+<main>
+  <div id="pendientes"></div>
+  <div id="mensaje" aria-live="polite"></div>
+
+  <section id="v-nueva">
+    <div class="card">
+      <h2>Datos de la visita</h2>
+      <div class="campo"><label for="obra">Obra / proyecto *</label><select id="obra"><option value="">Cargando obras…</option></select></div>
+      <div class="campo"><label for="fecha">Fecha *</label><input type="date" id="fecha"></div>
+      <div class="fila">
+        <div class="campo"><label for="inicio">Hora de inicio *</label><input type="time" id="inicio"></div>
+        <div class="campo"><label for="termino">Hora de término *</label><input type="time" id="termino"></div>
+      </div>
+      <div class="campo"><label for="empresa">Empresa *</label><input type="text" id="empresa" placeholder="Mandante o constructora de la obra"></div>
+      <div class="campo"><label for="area">Área que hace la visita *</label><select id="area"><option value="">Elegir área…</option><option>Gerencia</option><option>Prevención</option><option>Ingeniería</option><option>Otra área</option></select></div>
+      <div class="campo"><label for="visitante">Nombre del visitante / profesional *</label><input type="text" id="visitante" autocomplete="name"></div>
+      <div class="campo" style="margin-bottom:0"><label for="cargo">Cargo *</label><input type="text" id="cargo" placeholder="Ej.: Ingeniero de proyectos"></div>
+    </div>
+
+    <div class="card">
+      <h2>1. Objetivo de la visita *</h2>
+      <div id="objetivos"></div>
+      <div class="campo" style="margin:6px 0 0"><label for="otro">Otro objetivo o detalle</label><input type="text" id="otro"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Observaciones en terreno</h2>
+      <label for="observaciones">Lo que se vio, también lo que está bien</label>
+      <textarea id="observaciones"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>3. Hallazgos / no conformidades</h2>
+      <p class="nota">Agrega uno por cada problema. Si no hubo, déjalo vacío.</p>
+      <div id="hallazgos"></div>
+      <button type="button" class="btn ancho" id="mas-hallazgo">Agregar hallazgo</button>
+    </div>
+
+    <div class="card">
+      <h2>4. Anexo fotográfico</h2>
+      <div class="fotos" id="fotos"></div>
+      <input type="file" id="archivo-foto" accept="image/*" multiple hidden>
+      <button type="button" class="btn ancho" id="mas-foto">Agregar fotos</button>
+      <p class="nota" style="margin:8px 0 0">Hasta 12 fotos. Evita caras cuando no sea necesario.</p>
+    </div>
+
+    <div class="card">
+      <h2>5. Otras acciones y compromisos</h2>
+      <p class="nota">Solo los que no nacen de un hallazgo de arriba.</p>
+      <div id="compromisos"></div>
+      <button type="button" class="btn ancho" id="mas-compromiso">Agregar compromiso</button>
+    </div>
+
+    <div class="card">
+      <h2>Firma del visitante *</h2>
+      <div class="firma"><canvas id="firma" aria-label="Recuadro para firmar"></canvas></div>
+      <button type="button" class="btn chico" id="limpiar-firma">Limpiar firma</button>
+    </div>
+
+    <button type="button" class="btn lleno ancho" id="guardar">Guardar visita</button>
+    <p class="nota" id="borrador-estado" style="text-align:center;margin-top:10px"></p>
+    <button type="button" class="btn ancho" id="descartar">Descartar y empezar de nuevo</button>
+  </section>
+
+  <section id="v-anteriores" hidden>
+    <div class="card" id="presencia" hidden><h2>Presencia en obra</h2>
+      <p class="nota">Meta: al menos una visita por semana, de lunes a domingo.</p>
+      <div id="presencia-lista"></div>
+      <div id="presencia-nunca"></div>
+    </div>
+    <div class="card"><h2>Visitas anteriores</h2>
+      <div class="campo"><label for="filtro-visitas">Obra</label><select id="filtro-visitas"></select></div>
+      <p class="nota alcance"></p>
+      <div id="lista-visitas"></div>
+    </div>
+  </section>
+
+  <section id="v-compromisos" hidden>
+    <div class="card"><h2>Compromisos y hallazgos por obra</h2>
+      <div class="campo"><label for="filtro-comp">Obra</label><select id="filtro-comp"></select></div>
+      <label class="check"><input type="checkbox" id="ver-cerrados"> Mostrar también los cerrados</label>
+      <p class="nota alcance"></p>
+      <div id="lista-comp"></div>
+    </div>
+  </section>
+
+  <section id="v-manual" hidden>
+    <div class="card manual"><h2>Manual de uso</h2>
+      <h3>Registrar una visita</h3>
+      <ol>
+        <li>Toca <b>Conectar con Google</b> y entra con tu cuenta @senercom.cl.</li>
+        <li>Elige la obra de la lista y completa los datos. Tu nombre, cargo y la empresa quedan recordados.</li>
+        <li>Marca el objetivo y escribe las observaciones.</li>
+        <li>Agrega un hallazgo por cada problema, con responsable y plazo. Si se arregló en el momento, marca <b>Corregido durante la visita</b>.</li>
+        <li>Agrega las fotos y, si hay, otros compromisos.</li>
+        <li>Firma y toca <b>Guardar visita</b>.</li>
+      </ol>
+      <h3>Sin señal</h3>
+      <p>Lo que escribes se guarda solo en el teléfono. Si guardas sin señal, la visita queda en «Visitas por subir»: cuando tengas señal, toca <b>Subir ahora</b>. No borres los datos del navegador antes de subirla.</p>
+      <h3>Seguimiento</h3>
+      <p>En <b>Compromisos</b> ves lo abierto de cada obra; lo vencido sale en rojo. Al resolverlo, toca <b>Cerrar</b> y escribe qué se hizo.</p>
+      <h3>Registro de Gerencia</h3>
+      <p>Los hallazgos, no conformidades y compromisos quedan en una lista de traspaso al registro de Gerencia (FOR-SGC-001). En <b>Compromisos</b> ves si Gerencia ya los revisó y también lo que ese registro tiene de obras y seguridad, con su responsable y plazo. Lo que ves depende de la cuenta con que entras: Gerencia ve todo; Prevención, lo de obras y seguridad; las demás áreas, solo sus propias visitas y compromisos.</p>
+      <h3>Presencia en obra</h3>
+      <p>En <b>Anteriores</b>, Gerencia y Prevención ven quién fue a cada obra y cuándo. La meta es al menos una visita por semana; si falta la de Ingeniería, sale en rojo.</p>
+      <h3>Dónde queda</h3>
+      <p id="manual-destino"></p>
+      <h3>Si la app no funciona</h3>
+      <p>Llena el formato FOR-SGC-009 en papel y avisa a Gerencia.</p>
+    </div>
+  </section>
+</main>
+<div class="pie-lpdp">Datos tratados conforme a la Ley N° 19.628, modificada por la Ley N° 21.719 · DOC-SGC-016 · contacto@senercom.cl</div>
+
+<div id="espera" hidden><div class="rueda"></div><div id="espera-texto"></div></div>
+<div id="lpdp-banner" role="dialog" aria-modal="true" aria-labelledby="lpdp-titulo" hidden>
+  <div class="lpdp-caja">
+    <h3 id="lpdp-titulo">Protección de datos personales</h3>
+    <p>Senercom Ltda. trata los datos de esta aplicación (nombre, cargo y firma de quien visita, nombre de los responsables y fotos) solo para registrar las visitas a terreno y hacer seguimiento de los compromisos de seguridad. Se guardan 3 años en una carpeta privada de Prevención.</p>
+    <p>Puede ejercer sus derechos de acceso, rectificación, supresión, oposición, portabilidad y bloqueo escribiendo a <b>contacto@senercom.cl</b>. El tratamiento se rige por la Ley N° 19.628, modificada por la Ley N° 21.719, y por la política DOC-SGC-016.</p>
+    <label><input type="checkbox" id="lpdp-check"> Entiendo y acepto el tratamiento de los datos conforme a lo informado</label>
+    <button id="lpdp-btn" type="button" class="btn lleno ancho" disabled>Continuar</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+'use strict';
+// ═════════ CONFIGURACIÓN ═════════
+// PRUEBA o REAL, igual que el servidor (gas-visitas-terreno). Pasar a REAL solo con el OK de Carlos.
+const AMBIENTE = 'PRUEBA';
+// Servidor Apps Script: verifica la cuenta y entrega a cada persona solo lo suyo. Las carpetas y la planilla se configuran allá.
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbwEKscIRhO9ghN01DiyuNbBVVrCpk65sZk1zhoV4Jo6-5AQqnBSpGbAWBeX97DlokB6/exec';
+const ISO = { app: 'PWA-SSO-005', revApp: '0', fechaApp: '23-12-2026', formato: 'FOR-SGC-009', revFormato: '0' };
+const CLIENT_ID = '72369192874-rgv4vqjl243p39fv0dntkl5a4m13s8k6.apps.googleusercontent.com'; // público, compartido por las apps
+// Obras vigentes: las entrega Control Compras desde el flujo FOR-COM-013 (solo lectura), igual que en Inventario y EPP.
+const OBRAS_URL = 'https://script.google.com/macros/s/AKfycby0wKlgzb6Lg93HfSMGD6eiaavq_VEwNLfWvauHTrOLj9RQZTBFnjATJO7vCEXh4Ea62Q/exec?action=obrasVigentes';
+const OBJETIVOS = ['Supervisión general', 'Seguridad y prevención de riesgos', 'Avance de obra', 'Reunión de coordinación', 'Otro'];
+// Tipos y gravedades: los mismos valores de PWA-SGC-002, para poder unirlas más adelante.
+const TIPOS = ['Hallazgo', 'No Conformidad', 'Oportunidad de Mejora'];
+const GRAVEDADES = [['Critico', 'Crítico: riesgo inmediato'], ['Mayor', 'Mayor: corrección urgente'], ['Menor', 'Menor: plazo breve'], ['Observacion', 'Observación: sin riesgo inmediato']];
+// Meta de Carlos (23-12-2026): al menos una visita por semana a cada obra. Estas áreas deben cumplirla; las demás solo se muestran.
+const AREAS = ['Ingeniería', 'Prevención', 'Gerencia', 'Otra área'], META_SEMANAL = ['Ingeniería'];
+const COL_DESC = 'Descripción de la No conformidad / Oportunidad de mejora'; // título del FOR-SGC-001
+// En ese registro el plazo a veces es texto («2024», «Cuanto antes»): se muestra tal cual.
+const plazoGer = (x) => { const p = x['Plazo de Ejecución']; return p === '' ? 'por definir' : p > 40000 ? fechaCL(deSerie(Number(p))) : String(p); };
+const respGer = (x) => String(x['Responsable Ejecución'] || '').trim() || 'por definir';
+const MAX_FOTOS = 12;
+
+// ═════════ UTILIDADES ═════════
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dos = (n) => String(n).padStart(2, '0');
+const hoyISO = (d = new Date()) => d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate());
+const horaAhora = (d = new Date()) => dos(d.getHours()) + ':' + dos(d.getMinutes());
+const fechaCL = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('-') : (iso || '');
+// Las fechas van a la planilla como número de día (así ordena y filtra bien) y se leen igual.
+const aSerie = (iso) => iso ? Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000) + 25569 : '';
+const deSerie = (n) => typeof n === 'number' ? new Date((n - 25569) * 86400000).toISOString().slice(0, 10) : String(n || '');
+const nombreSeguro = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+const leerLocal = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const guardarLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+function mensaje(texto, tipo, html) {
+  const m = $('mensaje'); m.innerHTML = '';
+  if (!texto) return;
+  const d = document.createElement('div'); d.className = 'aviso ' + (tipo || '');
+  if (html) d.innerHTML = texto; else d.textContent = texto;
+  m.appendChild(d); m.scrollIntoView({ block: 'center' });
+}
+function espera(texto) { $('espera').hidden = !texto; $('espera-texto').textContent = texto || ''; }
+
+// ── Guardado en el teléfono (IndexedDB: admite las fotos, localStorage no) ──
+const bd = new Promise((ok, mal) => {
+  const r = indexedDB.open('senercom-visitas-terreno-' + AMBIENTE, 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('borrador'); r.result.createObjectStore('cola', { keyPath: 'id' }); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+});
+async function enBD(almacen, modo, fn) {
+  const t = (await bd).transaction(almacen, modo), p = fn(t.objectStore(almacen));
+  return new Promise((ok, mal) => { t.oncomplete = () => ok(p && p.result); t.onerror = t.onabort = () => mal(t.error); });
+}
+
+// ═════════ VISITA EN PANTALLA ═════════
+let visita;
+function visitaNueva() {
+  const n = new Date(), yo = leerLocal('vt_yo', {});
+  return { id: 'VT-' + hoyISO(n).replace(/-/g, '') + '-' + dos(n.getHours()) + dos(n.getMinutes()) + dos(n.getSeconds()) + '-' + (Math.random().toString(36).slice(2) + '000').slice(0, 3).toUpperCase(),
+    fecha: hoyISO(n), inicio: horaAhora(n), termino: '', obra: '', obraNombre: '', empresa: '', visitante: yo.visitante || '', cargo: yo.cargo || '', area: yo.area || '',
+    objetivos: [], otro: '', observaciones: '', hallazgos: [], compromisos: [], fotos: [], firma: '' };
+}
+const SIMPLES = ['fecha', 'inicio', 'termino', 'obra', 'empresa', 'area', 'visitante', 'cargo', 'otro', 'observaciones'];
+let relojBorrador;
+function cambio() {
+  clearTimeout(relojBorrador);
+  relojBorrador = setTimeout(guardarBorrador, 400);
+}
+async function guardarBorrador() {
+  clearTimeout(relojBorrador);
+  try { await enBD('borrador', 'readwrite', (s) => s.put(visita, 'actual')); $('borrador-estado').textContent = 'Borrador guardado en este teléfono a las ' + horaAhora(); }
+  catch (e) { $('borrador-estado').textContent = 'No se pudo guardar el borrador en el teléfono: ' + e.message; }
+}
+function pintarVisita() {
+  SIMPLES.forEach((k) => { $(k).value = visita[k] || ''; });
+  document.querySelectorAll('#objetivos input').forEach((c) => { c.checked = visita.objetivos.includes(c.value); });
+  pintarItems(); pintarFotos(); pintarFirma();
+}
+const opciones = (lista, valor) => lista.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return '<option value="' + esc(v) + '"' + (v === valor ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
+function pintarItems() {
+  const campo = (lista, i, k, rot, tipo) => {
+    const v = visita[lista][i][k] || '', id = lista + i + k, at = ' id="' + id + '" data-lista="' + lista + '" data-i="' + i + '" data-k="' + k + '"';
+    const ctl = tipo === 'area' ? '<textarea' + at + '>' + esc(v) + '</textarea>'
+      : tipo === 'tipo' ? '<select' + at + '>' + opciones(TIPOS, v) + '</select>'
+      : tipo === 'grav' ? '<select' + at + '><option value="">Elegir…</option>' + opciones(GRAVEDADES, v) + '</select>'
+      : '<input type="' + (tipo || 'text') + '"' + at + ' value="' + esc(v) + '"' + (k === 'responsable' ? ' list="lista-resp"' : '') + '>';
+    return '<div class="campo"><label for="' + id + '">' + rot + '</label>' + ctl + '</div>';
+  };
+  const cab = (lista, i, t) => '<div class="item-cab"><span>' + t + ' ' + (i + 1) + '</span><button type="button" class="btn chico" data-quitar="' + lista + '" data-i="' + i + '">Quitar</button></div>';
+  $('hallazgos').innerHTML = visita.hallazgos.map((h, i) => '<div class="item">' + cab('hallazgos', i, 'Hallazgo') +
+    campo('hallazgos', i, 'descripcion', 'Qué se detectó *', 'area') +
+    campo('hallazgos', i, 'tipo', 'Tipo', 'tipo') + campo('hallazgos', i, 'gravedad', 'Gravedad *', 'grav') +
+    campo('hallazgos', i, 'ubicacion', 'Lugar exacto') +
+    '<label class="check"><input type="checkbox" data-lista="hallazgos" data-i="' + i + '" data-k="corregido"' + (h.corregido ? ' checked' : '') + '> Corregido durante la visita</label>' +
+    campo('hallazgos', i, 'accion', h.corregido ? 'Qué se hizo *' : 'Acción acordada *', 'area') +
+    '<div class="fila">' + campo('hallazgos', i, 'responsable', 'Responsable de obra *') + (h.corregido ? '' : campo('hallazgos', i, 'plazo', 'Plazo *', 'date')) + '</div></div>').join('');
+  $('compromisos').innerHTML = visita.compromisos.map((c, i) => '<div class="item">' + cab('compromisos', i, 'Compromiso') +
+    campo('compromisos', i, 'accion', 'Acción acordada *', 'area') +
+    '<div class="fila">' + campo('compromisos', i, 'responsable', 'Responsable de obra *') + campo('compromisos', i, 'plazo', 'Plazo *', 'date') + '</div></div>').join('');
+}
+function pintarFotos() {
+  $('fotos').innerHTML = visita.fotos.map((f, i) => '<div class="foto"><img src="' + f.src + '" alt="Foto ' + (i + 1) + '"><input type="text" data-foto="' + i + '" aria-label="Descripción de la foto ' + (i + 1) + '" placeholder="Descripción" value="' + esc(f.texto) + '"><button type="button" data-quitar-foto="' + i + '">Quitar</button></div>').join('');
+  $('mas-foto').disabled = visita.fotos.length >= MAX_FOTOS;
+}
+async function achicarFoto(archivo) {
+  const url = URL.createObjectURL(archivo);
+  try {
+    const img = new Image(); img.src = url;
+    await img.decode();
+    const f = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return { src: c.toDataURL('image/jpeg', 0.75), w: c.width, h: c.height, texto: '' };
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// ── Firma ──
+let trazo = false;
+function pintarFirma() {
+  const c = $('firma'), r = c.getBoundingClientRect(); if (!r.width) return;
+  const e = window.devicePixelRatio || 1; c.width = Math.round(r.width * e); c.height = Math.round(r.height * e);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.strokeStyle = '#003B49'; x.lineWidth = 2.4 * e; x.lineCap = x.lineJoin = 'round';
+  if (visita.firma) {
+    const src = visita.firma, img = new Image();
+    img.onload = () => { if (visita.firma !== src) return; const f = Math.min(c.width / img.width, c.height / img.height); x.drawImage(img, 0, 0, img.width * f, img.height * f); };
+    img.src = src;
+  }
+}
+function prepararFirma() {
+  const c = $('firma'), x = () => c.getContext('2d');
+  const pos = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.addEventListener('pointerdown', (e) => { e.preventDefault(); c.setPointerCapture(e.pointerId); trazo = true; x().beginPath(); x().moveTo(...pos(e)); });
+  c.addEventListener('pointermove', (e) => { if (!trazo) return; x().lineTo(...pos(e)); x().stroke(); trazo = 'si'; });
+  const fin = () => { if (trazo === 'si') { visita.firma = c.toDataURL('image/png'); cambio(); } trazo = false; };
+  c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin);
+  let ancho = innerWidth; window.addEventListener('resize', () => { if (innerWidth !== ancho) { ancho = innerWidth; pintarFirma(); } });
+}
+
+// ── Revisión antes de guardar ──
+function revisar(v) {
+  const f = [];
+  if (!v.obra) f.push('elige la obra');
+  if (!v.fecha) f.push('fecha'); else if (v.fecha > hoyISO()) f.push('la fecha no puede ser futura');
+  if (!v.inicio) f.push('hora de inicio');
+  if (!v.termino) f.push('hora de término'); else if (v.inicio && v.termino < v.inicio) f.push('la hora de término es anterior a la de inicio');
+  if (!v.empresa.trim()) f.push('empresa');
+  if (!v.area) f.push('área que hace la visita');
+  if (!v.visitante.trim()) f.push('nombre del visitante');
+  if (!v.cargo.trim()) f.push('cargo');
+  if (!v.objetivos.length) f.push('marca al menos un objetivo');
+  if (v.objetivos.includes('Otro') && !v.otro.trim()) f.push('describe el otro objetivo');
+  v.hallazgos.forEach((h, i) => {
+    const n = 'hallazgo ' + (i + 1) + ': ';
+    if (!h.descripcion.trim()) f.push(n + 'qué se detectó');
+    if (!h.gravedad) f.push(n + 'gravedad');
+    if (!h.accion.trim()) f.push(n + (h.corregido ? 'qué se hizo' : 'acción acordada'));
+    if (!h.responsable.trim()) f.push(n + 'responsable');
+    if (!h.corregido && !h.plazo) f.push(n + 'plazo'); else if (!h.corregido && h.plazo < v.fecha) f.push(n + 'el plazo es anterior a la visita');
+  });
+  v.compromisos.forEach((c, i) => {
+    const n = 'compromiso ' + (i + 1) + ': ';
+    if (!c.accion.trim()) f.push(n + 'acción');
+    if (!c.responsable.trim()) f.push(n + 'responsable');
+    if (!c.plazo) f.push(n + 'plazo'); else if (c.plazo < v.fecha) f.push(n + 'el plazo es anterior a la visita');
+  });
+  if (!v.observaciones.trim() && !v.hallazgos.length) f.push('escribe observaciones o agrega un hallazgo');
+  if (!v.firma) f.push('firma');
+  return f;
+}
+
+// ═════════ OBRAS (solo lectura) ═════════
+let obras = leerLocal('vt_obras', []);
+function pintarObras() {
+  const lista = obras.slice();
+  if (visita.obra && !lista.some((o) => o.codigo === visita.obra)) lista.unshift({ codigo: visita.obra, nombre: visita.obraNombre });
+  $('obra').innerHTML = '<option value="">' + (lista.length ? 'Elegir obra…' : 'Sin lista de obras: revisa la señal') + '</option>' + lista.map((o) => '<option value="' + esc(o.codigo) + '">' + esc(o.codigo + ' · ' + o.nombre) + '</option>').join('');
+  $('obra').value = visita.obra;
+}
+async function cargarObras() {
+  try {
+    const r = await fetch(OBRAS_URL, { credentials: 'omit' }), j = await r.json();
+    if (!j.ok || !Array.isArray(j.data)) throw new Error(j.error || 'respuesta inesperada');
+    obras = j.data.map((o) => ({ codigo: o.codigo, nombre: o.nombre })); guardarLocal('vt_obras', obras);
+  } catch (e) { if (!obras.length) mensaje('No se pudo cargar la lista de obras (' + e.message + '). Revisa la señal y vuelve a abrir la app.', 'error'); }
+  pintarObras();
+}
+
+// ═════════ GOOGLE ═════════
+let token = null, venceToken = 0, correo = '';
+function conectar() {
+  if (token && Date.now() < venceToken) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    if (!window.google || !google.accounts) return mal(new Error('No hay conexión con Google. Revisa la señal.'));
+    google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID, scope: 'openid email', include_granted_scopes: false, hint: correo || leerLocal('vt_correo', ''), prompt: '',
+      error_callback: (e) => mal(new Error(e.type === 'popup_closed' ? 'Se cerró la ventana de Google antes de terminar.' : e.type === 'popup_failed_to_open' ? 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes.' : 'Google: ' + e.type)),
+      callback: async (r) => {
+        if (r.error) return mal(new Error('Google: ' + (r.error_description || r.error)));
+        try {
+          token = r.access_token; venceToken = Date.now() + (Number(r.expires_in) - 120) * 1000;
+          correo = (await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + token } })).json()).email || '';
+          if (!/@senercom\.cl$/i.test(correo)) { const c = correo; token = null; correo = ''; throw new Error('Entra con tu cuenta @senercom.cl (elegiste ' + c + ').'); }
+          guardarLocal('vt_correo', correo);
+          $('cuenta-estado').textContent = 'Conectado: ' + correo; $('btn-conectar').hidden = true;
+          ok();
+        } catch (e) { mal(e); }
+      }
+    }).requestAccessToken();
+  });
+}
+async function api(accion, datos) {
+  if (!BACKEND_URL) throw new Error('La app aún no está conectada a su servidor.');
+  let r, d;
+  // text/plain: Apps Script no acepta la consulta previa que hace el navegador con application/json.
+  try { r = await fetch(BACKEND_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, datos, { accion, token, ambiente: AMBIENTE })) }); }
+  catch (e) { throw new Error('Sin conexión con el servidor. Revisa la señal.'); }
+  try { d = await r.json(); } catch (e) { throw new Error('El servidor no respondió bien (' + r.status + '). Intenta de nuevo.'); }
+  if (d.ok) return d;
+  if (d.sesion) { token = null; $('btn-conectar').hidden = false; $('cuenta-estado').textContent = 'Sin conectar'; }
+  throw new Error(d.error || 'Error del servidor.');
+}
+
+// ═════════ PDF (FOR-SGC-009) ═════════
+// La letra estándar del PDF solo trae caracteres latinos: se cambian comillas y guiones, y se quitan emojis.
+const tpdf = (s) => String(s || '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, '-').replace(/…/g, '...').replace(/•/g, '-').replace(/\t/g, ' ').replace(/[^\n\x20-\x7E\xA0-\xFF]/g, '');
+function logoPDF() {
+  const l = document.querySelector('.logo-header-img'); if (!l.complete || !l.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = 300; c.height = Math.round(300 * l.naturalHeight / l.naturalWidth);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(l, 0, 0, c.width, c.height);
+  return { src: c.toDataURL('image/png'), r: c.width / c.height };
+}
+function generarPDF(v) {
+  if (!window.jspdf) throw new Error('No se cargó la librería del PDF. Revisa la señal y vuelve a abrir la app.');
+  const d = new jspdf.jsPDF({ unit: 'mm', format: 'letter' });
+  const PW = d.internal.pageSize.getWidth(), PH = d.internal.pageSize.getHeight(), M = 15, W = PW - 2 * M, TOPE = PH - 18;
+  const logo = logoPDF(); let y;
+  const cabecera = () => {
+    if (logo) { const h = 18, w = h * logo.r; d.addImage(logo.src, 'PNG', M, 5, w, h, 'logo'); }
+    const tx = M + 23;
+    d.setFont('helvetica', 'bold').setFontSize(12.5).setTextColor(0, 59, 73).text('REGISTRO DE VISITA EN TERRENO / OBRA', tx, 13);
+    d.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(74, 96, 104).text('SENERCOM LIMITADA  |  Sistema de Gestión de la Calidad', tx, 18.5);
+    d.setFont('helvetica', 'bold').setFontSize(8).setTextColor(207, 69, 32).text(ISO.formato + '  REV ' + ISO.revFormato, PW - M, 12, { align: 'right' });
+    d.setFont('helvetica', 'normal').setTextColor(74, 96, 104).text(ISO.app + '  REV ' + ISO.revApp + '  ' + ISO.fechaApp, PW - M, 17, { align: 'right' });
+    d.setFillColor(207, 69, 32).rect(0, 26, PW, 1.2, 'F'); y = 34;
+  };
+  const cabe = (alto) => { if (y + alto > TOPE) { d.addPage(); cabecera(); } };
+  const titulo = (t, alto = 16) => { cabe(alto); d.setFillColor(251, 195, 174).rect(M, y, W, 7, 'F'); d.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(0, 59, 73).text(t, M + 2.5, y + 4.9); y += 12; };
+  const parrafo = (t, negrita, sangria = 0) => {
+    d.setFont('helvetica', negrita ? 'bold' : 'normal').setFontSize(9.5).setTextColor(31, 41, 55);
+    d.splitTextToSize(tpdf(t) || '-', W - sangria).forEach((l) => { cabe(5); d.setFont('helvetica', negrita ? 'bold' : 'normal').setFontSize(9.5).setTextColor(31, 41, 55).text(l, M + sangria, y); y += 4.8; });
+  };
+  const dato = (rot, val, x, ancho) => {
+    d.setFont('helvetica', 'bold').setFontSize(7.5).setTextColor(91, 100, 112).text(rot, x, y);
+    d.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(31, 41, 55);
+    const l = d.splitTextToSize(tpdf(val) || '-', ancho); d.text(l, x, y + 4.6); return 4.6 + l.length * 4.4 + 3;
+  };
+  const filaDatos = (cols) => { cabe(16); const a = W / cols.length; y += Math.max(...cols.map((c, i) => dato(c[0], c[1], M + i * a, a - 4))); };
+
+  cabecera();
+  if (AMBIENTE !== 'REAL') { d.setFillColor(91, 58, 140).rect(M, y - 3, W, 7, 'F'); d.setFont('helvetica', 'bold').setFontSize(9).setTextColor(255, 255, 255).text('PRUEBA - documento sin validez', PW / 2, y + 1.7, { align: 'center' }); y += 10; }
+  filaDatos([['OBRA / PROYECTO', v.obra + ' - ' + v.obraNombre], ['EMPRESA', v.empresa]]);
+  filaDatos([['FECHA', fechaCL(v.fecha)], ['HORA DE INICIO', v.inicio], ['HORA DE TÉRMINO', v.termino]]);
+  filaDatos([['NOMBRE DEL VISITANTE / PROFESIONAL', v.visitante], ['CARGO / ÁREA', v.cargo + (v.area ? ' / ' + v.area : '')]]);
+  y += 1;
+
+  titulo('1. OBJETIVO DE VISITA', 45);
+  OBJETIVOS.forEach((o) => {
+    const si = v.objetivos.includes(o); d.setDrawColor(0, 59, 73).setLineWidth(0.3).rect(M + 1, y - 3, 3.4, 3.4);
+    if (si) d.setLineWidth(0.6).line(M + 1.6, y - 2.4, M + 3.8, y - 0.2).line(M + 3.8, y - 2.4, M + 1.6, y - 0.2);
+    d.setFont('helvetica', si ? 'bold' : 'normal').setFontSize(9.5).setTextColor(31, 41, 55).text(o, M + 7, y); y += 5.2;
+  });
+  if (v.otro.trim()) parrafo('Detalle: ' + v.otro, false, 7);
+  y += 3;
+  titulo('2. OBSERVACIONES EN TERRENO'); parrafo(v.observaciones.trim() || 'Sin observaciones.'); y += 3;
+
+  titulo('3. HALLAZGOS / NO CONFORMIDADES DETECTADAS');
+  if (!v.hallazgos.length) parrafo('No se detectaron.');
+  v.hallazgos.forEach((h, i) => {
+    cabe(16); parrafo((i + 1) + '. ' + h.tipo + ' - Gravedad: ' + GRAVEDADES.find((g) => g[0] === h.gravedad)[1].split(':')[0] + (h.corregido ? ' - Corregido durante la visita' : ''), true);
+    if (h.ubicacion.trim()) parrafo('Lugar: ' + h.ubicacion, false, 5);
+    parrafo(h.descripcion, false, 5); y += 2;
+  });
+  y += 2;
+
+  const AN = (W - 6) / 2, AL = 48;
+  titulo('4. ANEXO FOTOGRÁFICO', v.fotos.length ? AL + 24 : 16);
+  if (!v.fotos.length) parrafo('Sin fotografías.');
+  for (let i = 0; i < v.fotos.length; i += 2) {
+    cabe(AL + 11);
+    v.fotos.slice(i, i + 2).forEach((f, k) => {
+      const x = M + k * (AN + 6), e = Math.min(AN / f.w, AL / f.h), w = f.w * e, h = f.h * e;
+      d.addImage(f.src, 'JPEG', x + (AN - w) / 2, y - 3 + (AL - h) / 2, w, h, v.id + '-f' + (i + k), 'FAST');
+      d.setDrawColor(200, 206, 214).setLineWidth(0.2).rect(x, y - 3, AN, AL);
+      d.setFont('helvetica', 'normal').setFontSize(8).setTextColor(91, 100, 112).text(d.splitTextToSize('Foto ' + (i + k + 1) + (f.texto.trim() ? ': ' + tpdf(f.texto) : ''), AN).slice(0, 2), x, y + AL + 1);
+    });
+    y += AL + 11;
+  }
+  y += 1;
+
+  titulo('5. ACCIONES Y COMPROMISOS ACORDADOS', 26);
+  const acc = v.hallazgos.map((h, i) => ['Hallazgo ' + (i + 1) + ': ' + h.accion, h.responsable, h.corregido ? 'Cerrado en la visita' : fechaCL(h.plazo)]).concat(v.compromisos.map((c) => [c.accion, c.responsable, fechaCL(c.plazo)]));
+  if (!acc.length) parrafo('Sin compromisos.');
+  else {
+    const cx = [M, M + W * 0.54, M + W * 0.8], cw = [W * 0.54 - 4, W * 0.26 - 4, W * 0.2];
+    const cabTabla = () => { d.setFont('helvetica', 'bold').setFontSize(7.5).setTextColor(91, 100, 112); ['ACCIÓN', 'RESPONSABLE DE OBRA', 'PLAZO'].forEach((t, k) => d.text(t, cx[k], y)); d.setDrawColor(200, 206, 214).setLineWidth(0.2).line(M, y + 2, M + W, y + 2); y += 6.5; };
+    cabTabla();
+    acc.forEach((a) => {
+      d.setFont('helvetica', 'normal').setFontSize(9);
+      const l = a.map((t, k) => d.splitTextToSize(tpdf(t), cw[k])); let n = Math.max(...l.map((q) => q.length));
+      if (y + Math.min(n, 40) * 4.4 > TOPE) { d.addPage(); cabecera(); cabTabla(); }
+      for (let j = 0; j < n; j++) {
+        if (y > TOPE) { d.addPage(); cabecera(); cabTabla(); }
+        d.setFont('helvetica', 'normal').setFontSize(9).setTextColor(31, 41, 55); l.forEach((q, k) => { if (q[j]) d.text(q[j], cx[k], y); }); y += 4.4;
+      }
+      y += 2.5;
+    });
+  }
+  y += 3;
+
+  titulo('FIRMA DEL VISITANTE', 40);
+  const pf = d.getImageProperties(v.firma), ef = Math.min(75 / pf.width, 24 / pf.height);
+  d.addImage(v.firma, 'PNG', M, y - 3, pf.width * ef, pf.height * ef, 'firma', 'FAST');
+  d.setDrawColor(91, 100, 112).setLineWidth(0.3).line(M, y + 22, M + 75, y + 22); y += 26.5;
+  d.setFont('helvetica', 'normal').setFontSize(9).setTextColor(31, 41, 55).text(tpdf(v.visitante) + '  -  ' + tpdf(v.cargo), M, y);
+
+  const tot = d.getNumberOfPages();
+  for (let p = 1; p <= tot; p++) {
+    d.setPage(p); d.setDrawColor(207, 69, 32).setLineWidth(0.4).line(M, PH - 12, PW - M, PH - 12);
+    d.setFont('helvetica', 'normal').setFontSize(7).setTextColor(91, 100, 112);
+    d.text(ISO.formato + ' REV ' + ISO.revFormato + ' · ' + ISO.app + ' REV ' + ISO.revApp + ' ' + ISO.fechaApp + '  |  Folio ' + v.id, M, PH - 8);
+    d.text('Página ' + p + ' de ' + tot, PW - M, PH - 8, { align: 'right' });
+  }
+  return d.output('blob');
+}
+
+// ═════════ GUARDAR ═════════
+const marca = AMBIENTE === 'REAL' ? '' : 'PRUEBA ';
+function nombrePDF(v) { return nombreSeguro(marca + fechaCL(v.fecha) + ' VISITA ' + v.obra + ' ' + v.id) + '.pdf'; }
+const aBase64 = (blob) => new Promise((ok, mal) => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.onerror = () => mal(l.error); l.readAsDataURL(blob); });
+// Abrir → archivos que falten → terminar. Si se corta la señal, se repite y el servidor no duplica nada.
+async function subir(v) {
+  const visita = Object.assign({}, v, { nFotos: v.fotos.length }); delete visita.fotos; delete visita.firma;
+  espera('Preparando la carpeta de la visita…');
+  const hay = await api('abrirVisita', { visita });
+  if (!hay.pdf) { espera('Subiendo el PDF…'); await api('subirArchivo', { id: v.id, tipo: 'PDF', base64: await aBase64(generarPDF(v)) }); }
+  for (let i = 0; i < v.fotos.length; i++) {
+    if (hay.fotos.includes(i + 1)) continue;
+    espera('Subiendo foto ' + (i + 1) + ' de ' + v.fotos.length + '…');
+    await api('subirArchivo', { id: v.id, tipo: 'FOTO', n: i + 1, texto: v.fotos[i].texto, base64: v.fotos[i].src.split(',')[1] });
+  }
+  espera('Anotando la visita y su respaldo…');
+  await api('terminarVisita', { visita });
+}
+let ocupado = false;
+async function subirDeCola(v, permiso) {
+  try {
+    await permiso; espera('Revisando el registro…');
+    await subir(v);
+    await enBD('cola', 'readwrite', (s) => s.delete(v.id));
+    registro = null;
+    mensaje('Visita guardada con su PDF, sus fotos y su respaldo. La ves en «Anteriores».', 'ok');
+  } catch (e) { mensaje('La visita está a salvo en este teléfono, pero aún no se subió: ' + e.message + ' Después toca «Subir ahora».', 'error'); }
+  finally { espera(''); await pintarCola(); }
+}
+async function guardar() {
+  if (ocupado) return;
+  const faltan = revisar(visita);
+  if (faltan.length) return mensaje('Falta completar: ' + faltan.join('; ') + '.', 'error');
+  ocupado = true; $('guardar').disabled = true; $('guardar').textContent = 'Guardando…';
+  const v = visita;
+  try {
+    const permiso = pedirPermiso();
+    guardarLocal('vt_yo', { visitante: v.visitante, cargo: v.cargo, area: v.area });
+    const emp = leerLocal('vt_empresas', {}); emp[v.obra] = v.empresa; guardarLocal('vt_empresas', emp);
+    clearTimeout(relojBorrador);
+    await enBD('cola', 'readwrite', (s) => s.put(v));
+    visita = visitaNueva(); await guardarBorrador(); $('borrador-estado').textContent = ''; pintarVisita(); pintarObras();
+    await subirDeCola(v, permiso);
+  } catch (e) { mensaje('No se pudo guardar en el teléfono: ' + e.message + ' No cierres la app.', 'error'); await pintarCola().catch(() => {}); }
+  finally { ocupado = false; $('guardar').disabled = false; $('guardar').textContent = 'Guardar visita'; }
+}
+// Se llama justo al tocar el botón: el navegador solo abre la ventana de Google dentro del toque.
+// El rechazo se muestra en subirDeCola; el catch vacío solo evita el aviso de «promesa sin atender».
+function pedirPermiso() { const p = conectar(); p.catch(() => {}); return p; }
+async function pintarCola() {
+  const cola = await enBD('cola', 'readonly', (s) => s.getAll());
+  $('pendientes').innerHTML = cola.length ? '<div class="card"><h2>Visitas por subir (' + cola.length + ')</h2>' + cola.map((v) =>
+    '<div class="reg"><h3>' + esc(v.obra + ' · ' + v.obraNombre) + '</h3><p>Visita del ' + fechaCL(v.fecha) + '. Está solo en este teléfono.</p><div class="acciones"><button type="button" class="btn lleno chico" data-subir="' + esc(v.id) + '">Subir ahora</button><button type="button" class="btn chico" data-bajar="' + esc(v.id) + '">Descargar PDF</button></div></div>').join('') + '</div>' : '';
+}
+function descargar(v) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(generarPDF(v)); a.download = nombrePDF(v); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+// ═════════ ANTERIORES Y COMPROMISOS ═════════
+let registro = null;
+async function cargarRegistro() {
+  if (registro) return;
+  await conectar(); espera('Leyendo el registro…');
+  try {
+    const d = await api('registro'), ger = d.gerencia, todo = d.todo;
+    registro = { todo, v: d.visitas, s: { filas: d.seguimiento }, g: d.deGerencia };
+    document.querySelectorAll('.alcance').forEach((x) => { x.textContent = ger ? 'Gerencia: ves todas las visitas y compromisos.' : todo ? 'Prevención: ves todo lo de obras y seguridad.' : 'Ves solo las visitas que registraste con tu cuenta y sus compromisos.'; });
+  }
+  finally { espera(''); }
+  $('lista-resp').innerHTML = [...new Set(registro.s.filas.map((f) => String(f.RESPONSABLE).trim()).filter(Boolean))].map((r) => '<option value="' + esc(r) + '">').join('');
+}
+const botonPdf = (id) => '<button type="button" class="btn chico" data-pdf="' + esc(id) + '">Ver PDF</button>';
+const enlaceCarpeta = (u) => /^https:\/\/drive\.google\.com\//.test(u) ? '<a class="btn chico" href="' + esc(u) + '" target="_blank" rel="noopener">Ver carpeta</a>' : '';
+async function verPdf(id, boton) {
+  boton.disabled = true;
+  try {
+    await conectar(); espera('Buscando el PDF…');
+    const d = await api('verPdf', { id }), b = Uint8Array.from(atob(d.base64), (c) => c.charCodeAt(0));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); a.download = d.nombre; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    mensaje('PDF descargado: ' + d.nombre, 'ok');
+  } catch (e) { mensaje(e.message, 'error'); }
+  finally { espera(''); boton.disabled = false; }
+}
+function pintarFiltro(sel, filas) {
+  const m = new Map(filas.map((f) => [f['CÓDIGO OBRA'], f.OBRA])), prev = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>' + [...m].sort().map(([c, n]) => '<option value="' + esc(c) + '">' + esc(c + ' · ' + n) + '</option>').join('');
+  if (m.has(prev)) sel.value = prev;
+}
+function pintarVisitas() {
+  const o = $('filtro-visitas').value, l = registro.v.filter((f) => !o || f['CÓDIGO OBRA'] === o).sort((a, b) => b.FECHA - a.FECHA || String(b['HORA INICIO']).localeCompare(String(a['HORA INICIO'])));
+  $('lista-visitas').innerHTML = l.map((f) => '<div class="reg"><h3>' + fechaCL(deSerie(f.FECHA)) + ' · ' + esc(f.OBRA) + '</h3><p>' + esc(f['CÓDIGO OBRA'] + ' · ' + f['HORA INICIO'] + ' a ' + f['HORA TÉRMINO'] + '\n' + (f.ÁREA ? 'Visita de ' + f.ÁREA + ': ' : '') + f.VISITANTE + ' (' + f.CARGO + ')\nRegistró: ' + f['REGISTRADO POR'] + ' el ' + f['REGISTRADO EL'] + '\nHallazgos: ' + f['N° HALLAZGOS'] + ' · Otros compromisos: ' + f['N° COMPROMISOS']) + '</p><div class="acciones">' + botonPdf(f['ID VISITA']) + enlaceCarpeta(String(f.CARPETA || '')) + '</div></div>').join('') || '<p class="nota">No hay visitas registradas.</p>';
+  pintarPresencia(o);
+}
+// Quién fue a cada obra y cuándo. La semana va de lunes a domingo. Solo para quien ve todas las visitas: con las propias sería engañoso.
+function pintarPresencia(o) {
+  $('presencia').hidden = !registro.todo; if (!registro.todo) return;
+  const hoy = hoyISO(), hs = aSerie(hoy), lunes = hs - (new Date(hoy + 'T00:00:00Z').getUTCDay() + 6) % 7, m = new Map();
+  registro.v.forEach((f) => { const c = f['CÓDIGO OBRA']; if (!m.has(c)) m.set(c, { nombre: f.OBRA, v: [] }); m.get(c).v.push(f); });
+  const falta = (x) => META_SEMANAL.some((a) => !x.v.some((f) => f.ÁREA === a && f.FECHA >= lunes));
+  const lista = [...m].filter(([c]) => !o || c === o).sort((a, b) => falta(b[1]) - falta(a[1]) || a[0].localeCompare(b[0]));
+  $('presencia-lista').innerHTML = lista.map(([c, x]) => '<div class="reg"><h3>' + esc(c + ' · ' + x.nombre) + '</h3>' +
+    META_SEMANAL.map((a) => x.v.some((f) => f.ÁREA === a && f.FECHA >= lunes) ? '<span class="tag cerrado">' + a + ': visita hecha esta semana</span>' : '<span class="tag vencido">' + a + ': falta la visita de esta semana</span>').join('') +
+    '<p>' + AREAS.map((a) => { const l = x.v.filter((f) => (f.ÁREA || 'Otra área') === a).sort((p, q) => q.FECHA - p.FECHA); if (!l.length) return a === 'Otra área' ? '' : a + ': sin visitas'; const d = hs - l[0].FECHA; return a + ': última el ' + fechaCL(deSerie(l[0].FECHA)) + ' (' + (d === 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días') + '), ' + esc(l[0].VISITANTE) + '. Total: ' + l.length; }).filter(Boolean).join('\n') + '</p></div>').join('') || '<p class="nota">Todavía no hay visitas.</p>';
+  const nunca = obras.filter((b) => !m.has(b.codigo) && (!o || b.codigo === o));
+  $('presencia-nunca').innerHTML = nunca.length ? '<details><summary>Obras vigentes sin ninguna visita registrada (' + nunca.length + ')</summary><p class="nota">' + nunca.map((b) => esc(b.codigo + ' · ' + b.nombre)).join('<br>') + '</p></details>' : '';
+}
+function pintarSeguimiento() {
+  const o = $('filtro-comp').value, cerr = $('ver-cerrados').checked, hoy = aSerie(hoyISO()), g = new Map();
+  const deGer = new Map(registro.g.filter((x) => x['ID REGISTRO']).map((x) => [x['ID REGISTRO'], x])), propios = new Set(registro.s.filas.map((f) => f['ID REGISTRO']));
+  const ajenas = registro.g.filter((x) => !propios.has(x['ID REGISTRO'])).map((x) => ({ _ger: x.Número, _grupo: 'Registro de Gerencia (FOR-SGC-001)', TIPO: x['Tipo de hallazgo'] || 'Hallazgo', DESCRIPCIÓN: x[COL_DESC], 'PROPUESTA DE SOLUCIÓN': x['Acción aplicable'], RESPONSABLE: respGer(x), PLAZO: x['Plazo de Ejecución'] > 40000 ? Number(x['Plazo de Ejecución']) : '', _plazo: plazoGer(x), ESTADO: x['Fecha de Cierre'] ? 'Cerrado' : 'Abierto', 'FECHA CIERRE': x['Fecha de Cierre'], 'CÓDIGO OBRA': '' }));
+  registro.s.filas.concat(ajenas).filter((f) => (!o || f['CÓDIGO OBRA'] === o || (f._ger && String(f.DESCRIPCIÓN).includes(o))) && (cerr || f.ESTADO !== 'Cerrado')).sort((a, b) => (a.PLAZO || 1e6) - (b.PLAZO || 1e6)).forEach((f) => { const k = f._grupo || f['CÓDIGO OBRA'] + ' · ' + f.OBRA; if (!g.has(k)) g.set(k, []); g.get(k).push(f); });
+  $('lista-comp').innerHTML = [...g].sort((a, b) => a[0].localeCompare(b[0])).map(([k, l]) => '<div class="grupo">' + esc(k) + '</div>' + l.map((f) => {
+    const cer = f.ESTADO === 'Cerrado', ven = !cer && f.PLAZO && f.PLAZO < hoy, comp = f.TIPO === 'Compromiso', rev = deGer.get(f['ID REGISTRO']);
+    const ger = f._ger ? 'N° ' + f._ger + ' del FOR-SGC-001. Lo cierra Gerencia.' : rev ? 'Revisado por Gerencia: N° ' + rev.Número + '\nResponsable según Gerencia: ' + respGer(rev) + ' · Plazo: ' + plazoGer(rev) + (rev['Fecha de Cierre'] ? ', cerrado el ' + fechaCL(deSerie(rev['Fecha de Cierre'])) : '') : 'Pendiente de revisión de Gerencia';
+    return '<div class="reg"><span class="tag">' + esc(f.TIPO) + '</span><span class="tag ' + (cer ? 'cerrado' : ven ? 'vencido' : '') + '">' + (cer ? 'Cerrado el ' + fechaCL(deSerie(f['FECHA CIERRE'])) : f.PLAZO ? (ven ? 'Vencido: ' : 'Plazo: ') + fechaCL(deSerie(f.PLAZO)) : 'Plazo: ' + esc(f._plazo || 'por definir')) + '</span><h3>' + esc(f.DESCRIPCIÓN) + '</h3><p>' + (comp ? '' : 'Acción: ' + esc(f['PROPUESTA DE SOLUCIÓN']) + '\n') + 'Responsable: ' + esc(f.RESPONSABLE) + (cer && f['OBSERVACIÓN DE CIERRE'] ? '\nCierre: ' + esc(f['OBSERVACIÓN DE CIERRE']) : '') + '\n' + esc(ger) + '</p>' +
+      '<div class="acciones">' + (cer || f._ger ? '' : '<button type="button" class="btn lleno chico" data-cerrar="' + esc(f['ID REGISTRO']) + '">Cerrar</button>') + (f._ger ? '' : botonPdf(f['ID VISITA'])) + '</div><div data-form="' + esc(f['ID REGISTRO']) + '"></div></div>';
+  }).join('')).join('') || '<p class="nota">No hay compromisos abiertos.</p>';
+}
+function abrirCierre(id) {
+  const c = document.querySelector('[data-form="' + CSS.escape(id) + '"]');
+  c.innerHTML = '<div class="campo" style="margin-top:12px"><label for="obs-cierre">Qué se hizo para resolverlo *</label><textarea id="obs-cierre"></textarea></div><button type="button" class="btn lleno chico" data-confirmar="' + esc(id) + '">Confirmar cierre</button>';
+  $('obs-cierre').focus();
+}
+async function cerrarCompromiso(id, boton) {
+  const obs = $('obs-cierre').value.trim(); if (!obs) return mensaje('Escribe qué se hizo para resolverlo.', 'error');
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  try {
+    await conectar(); espera('Cerrando…');
+    const d = await api('cerrarCompromiso', { id, observacion: obs });
+    registro = null; await mostrar('compromisos'); mensaje(d.yaCerrado ? 'Otra persona ya lo había cerrado.' : 'Quedó cerrado.', d.yaCerrado ? '' : 'ok');
+  } catch (e) { mensaje('No se pudo cerrar: ' + e.message, 'error'); boton.disabled = false; boton.textContent = 'Confirmar cierre'; }
+  finally { espera(''); }
+}
+async function mostrar(vista) {
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('activa', b.dataset.vista === vista));
+  ['nueva', 'anteriores', 'compromisos', 'manual'].forEach((v) => { $('v-' + v).hidden = v !== vista; });
+  mensaje('');
+  if (vista === 'nueva') return pintarFirma();
+  if (vista === 'manual') return;
+  try {
+    await cargarRegistro();
+    if (vista === 'anteriores') { pintarFiltro($('filtro-visitas'), registro.v); pintarVisitas(); }
+    else { pintarFiltro($('filtro-comp'), registro.s.filas); pintarSeguimiento(); }
+  } catch (e) { mensaje(e.message, 'error'); }
+}
+
+// ═════════ INICIO ═════════
+document.body.insertAdjacentHTML('beforeend', '<datalist id="lista-resp"></datalist>');
+$('cab-codigo').textContent = ISO.app + ' REV ' + ISO.revApp + ' · ' + ISO.fechaApp + ' · ' + ISO.formato;
+$('banda-prueba').hidden = AMBIENTE === 'REAL';
+$('manual-destino').textContent = (AMBIENTE === 'REAL' ? 'El PDF queda en 08.- PREVENCIÓN / 44. VISITAS A TERRENO' : 'Mientras es prueba, el PDF queda en la carpeta «Visitas a terreno (PRUEBAS app)»') + ' / año / obra / mes / carpeta de la visita (con sus fotos), y los datos en la planilla de registro de visitas.';
+$('objetivos').innerHTML = OBJETIVOS.map((o) => '<label class="check"><input type="checkbox" value="' + esc(o) + '"> ' + esc(o) + '</label>').join('');
+SIMPLES.forEach((k) => $(k).addEventListener('input', () => {
+  visita[k] = $(k).value;
+  if (k === 'obra') {
+    const o = obras.find((x) => x.codigo === visita.obra); visita.obraNombre = o ? o.nombre : '';
+    visita.empresa = leerLocal('vt_empresas', {})[visita.obra] || ''; $('empresa').value = visita.empresa;
+  }
+  cambio();
+}));
+$('objetivos').addEventListener('change', () => { visita.objetivos = [...document.querySelectorAll('#objetivos input:checked')].map((c) => c.value); cambio(); });
+$('mas-hallazgo').onclick = () => { visita.hallazgos.push({ tipo: 'Hallazgo', descripcion: '', gravedad: '', ubicacion: '', corregido: false, accion: '', responsable: '', plazo: '' }); pintarItems(); cambio(); };
+$('mas-compromiso').onclick = () => { visita.compromisos.push({ accion: '', responsable: '', plazo: '' }); pintarItems(); cambio(); };
+['hallazgos', 'compromisos'].forEach((l) => {
+  $(l).addEventListener('input', (e) => { const t = e.target, k = t.dataset.k; if (!k) return; visita[l][t.dataset.i][k] = t.type === 'checkbox' ? t.checked : t.value; if (k === 'corregido') pintarItems(); cambio(); });
+  $(l).addEventListener('click', (e) => { const b = e.target.closest('[data-quitar]'); if (!b) return; visita[l].splice(Number(b.dataset.i), 1); pintarItems(); cambio(); });
+});
+$('mas-foto').onclick = () => $('archivo-foto').click();
+$('archivo-foto').onchange = async (e) => {
+  const fs = [...e.target.files], v = visita; e.target.value = ''; let malas = 0;
+  espera('Preparando fotos…');
+  for (const f of fs) { if (v.fotos.length >= MAX_FOTOS) break; try { v.fotos.push(await achicarFoto(f)); } catch (err) { malas++; } }
+  espera(''); pintarFotos(); cambio();
+  if (malas) mensaje('No se pudo leer ' + malas + ' foto(s). Prueba tomarlas de nuevo con la cámara.', 'error');
+};
+$('fotos').addEventListener('input', (e) => { if (e.target.dataset.foto) { visita.fotos[e.target.dataset.foto].texto = e.target.value; cambio(); } });
+$('fotos').addEventListener('click', (e) => { const i = e.target.dataset.quitarFoto; if (i !== undefined) { visita.fotos.splice(Number(i), 1); pintarFotos(); cambio(); } });
+$('limpiar-firma').onclick = () => { visita.firma = ''; pintarFirma(); cambio(); };
+$('guardar').onclick = guardar;
+$('descartar').onclick = async () => { if (!confirm('¿Borrar lo escrito en esta visita y empezar de nuevo?')) return; visita = visitaNueva(); pintarVisita(); await guardarBorrador(); mensaje(''); scrollTo(0, 0); };
+$('btn-conectar').onclick = async () => { try { await conectar(); mensaje(''); } catch (e) { mensaje(e.message, 'error'); } };
+document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => mostrar(b.dataset.vista); });
+$('pendientes').addEventListener('click', async (e) => {
+  const id = e.target.dataset.subir || e.target.dataset.bajar; if (!id || ocupado) return;
+  ocupado = true; e.target.disabled = true;
+  try {
+    const permiso = e.target.dataset.subir ? pedirPermiso() : null;
+    const v = await enBD('cola', 'readonly', (s) => s.get(id));
+    if (e.target.dataset.bajar) { descargar(v); e.target.disabled = false; } else await subirDeCola(v, permiso);
+  } catch (err) { mensaje(err.message, 'error'); e.target.disabled = false; }
+  finally { ocupado = false; }
+});
+$('filtro-visitas').onchange = pintarVisitas; $('filtro-comp').onchange = pintarSeguimiento; $('ver-cerrados').onchange = () => registro && pintarSeguimiento();
+$('lista-comp').addEventListener('click', (e) => { const d = e.target.dataset; if (d.cerrar) abrirCierre(d.cerrar); else if (d.confirmar) cerrarCompromiso(d.confirmar, e.target); });
+['lista-comp', 'lista-visitas'].forEach((k) => $(k).addEventListener('click', (e) => { if (e.target.dataset.pdf) verPdf(e.target.dataset.pdf, e.target); }));
+$('lpdp-check').onchange = (e) => { $('lpdp-btn').disabled = !e.target.checked; };
+$('lpdp-btn').onclick = () => { guardarLocal('senercom_lpdp_visitas_v1', 1); $('lpdp-banner').hidden = true; };
+$('lpdp-banner').hidden = !!leerLocal('senercom_lpdp_visitas_v1', 0);
+(async () => {
+  try { visita = await enBD('borrador', 'readonly', (s) => s.get('actual')); } catch (e) { mensaje('Este navegador no permite guardar borradores (¿modo incógnito?). No cierres la app antes de guardar.', 'error'); }
+  visita = visita || visitaNueva();
+  prepararFirma(); pintarObras(); pintarVisita(); cargarObras();
+  pintarCola().catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

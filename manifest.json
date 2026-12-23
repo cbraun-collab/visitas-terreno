@@ -1,0 +1,16 @@
+{
+  "name": "Visitas a terreno - SENERCOM",
+  "short_name": "Visitas terreno",
+  "description": "PWA-SSO-005 Visitas a terreno (FOR-SGC-009) - SENERCOM Limitada",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F4F6",
+  "theme_color": "#003B49",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
