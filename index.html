@@ -104,7 +104,7 @@
   <section id="v-nueva">
     <div class="card">
       <h2>Datos de la visita</h2>
-      <div class="campo"><label for="obra">Obra / proyecto *</label><select id="obra"><option value="">Cargando obras…</option></select></div>
+      <div class="campo"><label for="obra">Obra / proyecto *</label><select id="obra"><option value="">Cargando obras…</option></select><p class="nota" id="obra-nota"></p></div>
       <div class="campo"><label for="fecha">Fecha *</label><input type="date" id="fecha"></div>
       <div class="fila">
         <div class="campo"><label for="inicio">Hora de inicio *</label><input type="time" id="inicio"></div>
@@ -163,7 +163,7 @@
 
   <section id="v-anteriores" hidden>
     <div class="card" id="presencia" hidden><h2>Presencia en obra</h2>
-      <p class="nota">Meta: al menos una visita por semana, de lunes a domingo.</p>
+      <p class="nota">Meta: al menos una visita por semana, de lunes a domingo, en las obras vigentes con personal asignado.</p>
       <div id="presencia-lista"></div>
       <div id="presencia-nunca"></div>
     </div>
@@ -201,7 +201,7 @@
       <h3>Registro de Gerencia</h3>
       <p>Los hallazgos, no conformidades y compromisos quedan en una lista de traspaso al registro de Gerencia (FOR-SGC-001). En <b>Compromisos</b> ves si Gerencia ya los revisó y también lo que ese registro tiene de obras y seguridad, con su responsable y plazo. Lo que ves depende de la cuenta con que entras: Gerencia ve todo; Prevención, lo de obras y seguridad; las demás áreas, solo sus propias visitas y compromisos.</p>
       <h3>Presencia en obra</h3>
-      <p>En <b>Anteriores</b>, Gerencia y Prevención ven quién fue a cada obra y cuándo. La meta es al menos una visita por semana; si falta la de Ingeniería, sale en rojo.</p>
+      <p>En <b>Anteriores</b>, Gerencia y Prevención ven quién fue a cada obra y cuándo. La meta es al menos una visita por semana; si falta la de Ingeniería, sale en rojo. Rige solo para obras vigentes con personal asignado en Control de Asistencia; las demás no aparecen como faltantes ni en la lista para elegir obra.</p>
       <h3>Dónde queda</h3>
       <p id="manual-destino"></p>
       <h3>Si la app no funciona</h3>
@@ -399,11 +399,21 @@ function revisar(v) {
 
 // ═════════ OBRAS (solo lectura) ═════════
 let obras = leerLocal('vt_obras', []);
+// Carlos, 23-12-2026: solo obras vigentes con personal asignado (lo entrega el servidor desde Asistencia; null = aún no se sabe).
+let conPersonal = leerLocal('vt_con_personal', null);
+const tienePersonal = (c) => !!conPersonal && conPersonal.includes(String(c).replace(/\s/g, ''));
+const obrasQueRigen = () => conPersonal ? obras.filter((o) => tienePersonal(o.codigo)) : obras.slice();
+async function cargarPersonal() {
+  try { conPersonal = (await api('obrasConPersonal')).obras; guardarLocal('vt_con_personal', conPersonal); }
+  catch (e) { mensaje('No se pudo revisar qué obras tienen personal asignado (' + e.message + ').', 'error'); }
+  pintarObras(); if (registro) pintarPresencia($('filtro-visitas').value);
+}
 function pintarObras() {
-  const lista = obras.slice();
+  const lista = obrasQueRigen();
   if (visita.obra && !lista.some((o) => o.codigo === visita.obra)) lista.unshift({ codigo: visita.obra, nombre: visita.obraNombre });
-  $('obra').innerHTML = '<option value="">' + (lista.length ? 'Elegir obra…' : 'Sin lista de obras: revisa la señal') + '</option>' + lista.map((o) => '<option value="' + esc(o.codigo) + '">' + esc(o.codigo + ' · ' + o.nombre) + '</option>').join('');
+  $('obra').innerHTML = '<option value="">' + (lista.length ? 'Elegir obra…' : obras.length ? 'Ninguna obra vigente tiene personal asignado' : 'Sin lista de obras: revisa la señal') + '</option>' + lista.map((o) => '<option value="' + esc(o.codigo) + '">' + esc(o.codigo + ' · ' + o.nombre) + '</option>').join('');
   $('obra').value = visita.obra;
+  $('obra-nota').textContent = conPersonal ? 'Solo obras vigentes con personal asignado en Asistencia.' : 'Conéctate con Google para ver solo las obras con personal asignado.';
 }
 async function cargarObras() {
   try {
@@ -431,7 +441,7 @@ function conectar() {
           if (!/@senercom\.cl$/i.test(correo)) { const c = correo; token = null; correo = ''; throw new Error('Entra con tu cuenta @senercom.cl (elegiste ' + c + ').'); }
           guardarLocal('vt_correo', correo);
           $('cuenta-estado').textContent = 'Conectado: ' + correo; $('btn-conectar').hidden = true;
-          ok();
+          ok(); cargarPersonal();
         } catch (e) { mal(e); }
       }
     }).requestAccessToken();
@@ -662,13 +672,14 @@ function pintarPresencia(o) {
   $('presencia').hidden = !registro.todo; if (!registro.todo) return;
   const hoy = hoyISO(), hs = aSerie(hoy), lunes = hs - (new Date(hoy + 'T00:00:00Z').getUTCDay() + 6) % 7, m = new Map();
   registro.v.forEach((f) => { const c = f['CÓDIGO OBRA']; if (!m.has(c)) m.set(c, { nombre: f.OBRA, v: [] }); m.get(c).v.push(f); });
-  const falta = (x) => META_SEMANAL.some((a) => !x.v.some((f) => f.ÁREA === a && f.FECHA >= lunes));
-  const lista = [...m].filter(([c]) => !o || c === o).sort((a, b) => falta(b[1]) - falta(a[1]) || a[0].localeCompare(b[0]));
+  const rige = (c) => obras.some((b) => b.codigo === c) && tienePersonal(c);
+  const falta = (c, x) => rige(c) && META_SEMANAL.some((a) => !x.v.some((f) => f.ÁREA === a && f.FECHA >= lunes));
+  const lista = [...m].filter(([c]) => !o || c === o).sort((a, b) => falta(...b) - falta(...a) || a[0].localeCompare(b[0]));
   $('presencia-lista').innerHTML = lista.map(([c, x]) => '<div class="reg"><h3>' + esc(c + ' · ' + x.nombre) + '</h3>' +
-    META_SEMANAL.map((a) => x.v.some((f) => f.ÁREA === a && f.FECHA >= lunes) ? '<span class="tag cerrado">' + a + ': visita hecha esta semana</span>' : '<span class="tag vencido">' + a + ': falta la visita de esta semana</span>').join('') +
+    (!rige(c) ? '<span class="tag">' + (conPersonal ? 'Sin personal asignado: no exige visita' : 'Personal asignado sin revisar') + '</span>' : META_SEMANAL.map((a) => x.v.some((f) => f.ÁREA === a && f.FECHA >= lunes) ? '<span class="tag cerrado">' + a + ': visita hecha esta semana</span>' : '<span class="tag vencido">' + a + ': falta la visita de esta semana</span>').join('')) +
     '<p>' + AREAS.map((a) => { const l = x.v.filter((f) => (f.ÁREA || 'Otra área') === a).sort((p, q) => q.FECHA - p.FECHA); if (!l.length) return a === 'Otra área' ? '' : a + ': sin visitas'; const d = hs - l[0].FECHA; return a + ': última el ' + fechaCL(deSerie(l[0].FECHA)) + ' (' + (d === 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días') + '), ' + esc(l[0].VISITANTE) + '. Total: ' + l.length; }).filter(Boolean).join('\n') + '</p></div>').join('') || '<p class="nota">Todavía no hay visitas.</p>';
-  const nunca = obras.filter((b) => !m.has(b.codigo) && (!o || b.codigo === o));
-  $('presencia-nunca').innerHTML = nunca.length ? '<details><summary>Obras vigentes sin ninguna visita registrada (' + nunca.length + ')</summary><p class="nota">' + nunca.map((b) => esc(b.codigo + ' · ' + b.nombre)).join('<br>') + '</p></details>' : '';
+  const nunca = obras.filter((b) => rige(b.codigo) && !m.has(b.codigo) && (!o || b.codigo === o));
+  $('presencia-nunca').innerHTML = nunca.length ? '<details open><summary>Obras con personal y sin ninguna visita registrada (' + nunca.length + ')</summary><p class="nota">' + nunca.map((b) => esc(b.codigo + ' · ' + b.nombre)).join('<br>') + '</p></details>' : '';
 }
 function pintarSeguimiento() {
   const o = $('filtro-comp').value, cerr = $('ver-cerrados').checked, hoy = aSerie(hoyISO()), g = new Map();
