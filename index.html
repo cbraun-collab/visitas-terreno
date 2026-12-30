@@ -67,6 +67,9 @@
   #presencia .nota{margin-bottom:10px;}
   #presencia summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;padding:12px 0;}
   .tag.vencido{background:#FCE8E6;color:var(--rojo);}
+  .tag.critico{background:var(--rojo);color:#fff;letter-spacing:.3px;}
+  .item.critico,.reg.critico{border:2px solid var(--rojo);border-left-width:6px;}
+  .aviso.critico{background:var(--rojo);color:#fff;}
   .tag.cerrado{background:#E6F4EA;color:var(--verde);}
   .grupo{font-size:13.5px;font-weight:700;color:var(--teal);background:var(--durazno);border-radius:6px;padding:8px 10px;margin:14px 0 8px;overflow-wrap:anywhere;}
   #espera{position:fixed;inset:0;background:rgba(0,59,73,.6);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font-weight:600;text-align:center;padding:20px;}
@@ -194,6 +197,8 @@
         <li>Agrega las fotos y, si hay, otros compromisos.</li>
         <li>Firma y toca <b>Guardar visita</b>.</li>
       </ol>
+      <h3>Hallazgo crítico</h3>
+      <p><b>Si hay peligro inmediato, detén el trabajo y llama por teléfono: el correo no reemplaza la llamada.</b> Al marcar la gravedad <b>Crítico</b>, sale una alerta por correo cuando la visita se sube. Sin señal, la alerta no sale. Si el correo falla, la visita queda guardada y en <b>Anteriores</b> aparece <b>Reenviar alerta</b>. Mientras la app sea de prueba, la alerta llega solo a Carlos Braun.</p>
       <h3>Sin señal</h3>
       <p>Lo que escribes se guarda solo en el teléfono. Si guardas sin señal, la visita queda en «Visitas por subir»: cuando tengas señal, toca <b>Subir ahora</b>. No borres los datos del navegador antes de subirla.</p>
       <h3>Seguimiento</h3>
@@ -239,6 +244,10 @@ const OBJETIVOS = ['Supervisión general', 'Seguridad y prevención de riesgos',
 // Tipos y gravedades: los mismos valores de PWA-SGC-002, para poder unirlas más adelante.
 const TIPOS = ['Hallazgo', 'No Conformidad', 'Oportunidad de Mejora'];
 const GRAVEDADES = [['Critico', 'Crítico: riesgo inmediato'], ['Mayor', 'Mayor: corrección urgente'], ['Menor', 'Menor: plazo breve'], ['Observacion', 'Observación: sin riesgo inmediato']];
+// Carlos, 30-12-2026: lo crítico se destaca y sale una alerta por correo al subir la visita (la envía el servidor).
+const esCritico = (h) => (h.gravedad || h.GRAVEDAD) === 'Critico', hayCritico = (v) => v.hallazgos.some(esCritico);
+const LLAMA = 'Si hay peligro inmediato, detén el trabajo y llama por teléfono ahora: el correo no reemplaza la llamada.';
+const AVISO_CRITICO = LLAMA + ' La alerta sale por correo cuando la visita se sube; sin señal, NO sale.' + (AMBIENTE === 'REAL' ? '' : ' En esta versión de prueba llega solo a Carlos Braun.');
 // Meta de Carlos (23-12-2026): al menos una visita por semana a cada obra. Estas áreas deben cumplirla; las demás solo se muestran.
 const AREAS = ['Ingeniería', 'Prevención', 'Gerencia', 'Otra área'], META_SEMANAL = ['Ingeniería'];
 const COL_DESC = 'Descripción de la No conformidad / Oportunidad de mejora'; // título del FOR-SGC-001
@@ -315,9 +324,10 @@ function pintarItems() {
     return '<div class="campo"><label for="' + id + '">' + rot + '</label>' + ctl + '</div>';
   };
   const cab = (lista, i, t) => '<div class="item-cab"><span>' + t + ' ' + (i + 1) + '</span><button type="button" class="btn chico" data-quitar="' + lista + '" data-i="' + i + '">Quitar</button></div>';
-  $('hallazgos').innerHTML = visita.hallazgos.map((h, i) => '<div class="item">' + cab('hallazgos', i, 'Hallazgo') +
+  $('hallazgos').innerHTML = visita.hallazgos.map((h, i) => '<div class="item' + (esCritico(h) ? ' critico' : '') + '">' + cab('hallazgos', i, 'Hallazgo') +
     campo('hallazgos', i, 'descripcion', 'Qué se detectó *', 'area') +
     campo('hallazgos', i, 'tipo', 'Tipo', 'tipo') + campo('hallazgos', i, 'gravedad', 'Gravedad *', 'grav') +
+    '<div class="aviso critico" role="alert"' + (esCritico(h) ? '' : ' hidden') + '><b>HALLAZGO CRÍTICO.</b> ' + AVISO_CRITICO + '</div>' +
     campo('hallazgos', i, 'ubicacion', 'Lugar exacto') +
     '<label class="check"><input type="checkbox" data-lista="hallazgos" data-i="' + i + '" data-k="corregido"' + (h.corregido ? ' checked' : '') + '> Corregido durante la visita</label>' +
     campo('hallazgos', i, 'accion', h.corregido ? 'Qué se hizo *' : 'Acción acordada *', 'area') +
@@ -405,7 +415,7 @@ const tienePersonal = (c) => !!conPersonal && conPersonal.includes(String(c).rep
 const obrasQueRigen = () => conPersonal ? obras.filter((o) => tienePersonal(o.codigo)) : obras.slice();
 async function cargarPersonal() {
   try { conPersonal = (await api('obrasConPersonal')).obras; guardarLocal('vt_con_personal', conPersonal); }
-  catch (e) { mensaje('No se pudo revisar qué obras tienen personal asignado (' + e.message + ').', 'error'); }
+  catch (e) { if (!document.querySelector('#mensaje .critico')) mensaje('No se pudo revisar qué obras tienen personal asignado (' + e.message + ').', 'error'); }
   pintarObras(); if (registro) pintarPresencia($('filtro-visitas').value);
 }
 function pintarObras() {
@@ -515,7 +525,9 @@ function generarPDF(v) {
   titulo('3. HALLAZGOS / NO CONFORMIDADES DETECTADAS');
   if (!v.hallazgos.length) parrafo('No se detectaron.');
   v.hallazgos.forEach((h, i) => {
-    cabe(16); parrafo((i + 1) + '. ' + h.tipo + ' - Gravedad: ' + GRAVEDADES.find((g) => g[0] === h.gravedad)[1].split(':')[0] + (h.corregido ? ' - Corregido durante la visita' : ''), true);
+    cabe(esCritico(h) ? 24 : 16);
+    if (esCritico(h)) { d.setFillColor(179, 38, 30).rect(M, y - 4, W, 6, 'F'); d.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(255, 255, 255).text('HALLAZGO CRÍTICO: RIESGO INMEDIATO' + (h.corregido ? ' (CORREGIDO DURANTE LA VISITA)' : ''), M + 2.5, y + 0.2); y += 7; }
+    parrafo((i + 1) + '. ' + h.tipo + ' - Gravedad: ' + GRAVEDADES.find((g) => g[0] === h.gravedad)[1].split(':')[0] + (h.corregido ? ' - Corregido durante la visita' : ''), true);
     if (h.ubicacion.trim()) parrafo('Lugar: ' + h.ubicacion, false, 5);
     parrafo(h.descripcion, false, 5); y += 2;
   });
@@ -537,7 +549,7 @@ function generarPDF(v) {
   y += 1;
 
   titulo('5. ACCIONES Y COMPROMISOS ACORDADOS', 26);
-  const acc = v.hallazgos.map((h, i) => ['Hallazgo ' + (i + 1) + ': ' + h.accion, h.responsable, h.corregido ? 'Cerrado en la visita' : fechaCL(h.plazo)]).concat(v.compromisos.map((c) => [c.accion, c.responsable, fechaCL(c.plazo)]));
+  const acc = v.hallazgos.map((h, i) => ['Hallazgo ' + (i + 1) + (esCritico(h) ? ' (CRÍTICO)' : '') + ': ' + h.accion, h.responsable, h.corregido ? 'Cerrado en la visita' : fechaCL(h.plazo)]).concat(v.compromisos.map((c) => [c.accion, c.responsable, fechaCL(c.plazo)]));
   if (!acc.length) parrafo('Sin compromisos.');
   else {
     const cx = [M, M + W * 0.54, M + W * 0.8], cw = [W * 0.54 - 4, W * 0.26 - 4, W * 0.2];
@@ -588,17 +600,22 @@ async function subir(v) {
     await api('subirArchivo', { id: v.id, tipo: 'FOTO', n: i + 1, texto: v.fotos[i].texto, base64: v.fotos[i].src.split(',')[1] });
   }
   espera('Anotando la visita y su respaldo…');
-  await api('terminarVisita', { visita });
+  return api('terminarVisita', { visita });
+}
+function mensajeAlerta(r, antes) {
+  if (r.alerta === 'enviada') mensaje(antes + 'La alerta por hallazgo crítico salió por correo' + (AMBIENTE === 'REAL' ? '. ' : ', solo a Carlos Braun por ser prueba. ') + LLAMA, 'ok');
+  else mensaje(antes + 'Pero la alerta por correo NO salió' + (r.motivo ? ' (' + r.motivo + ')' : '') + '. ' + LLAMA + ' Después, en «Anteriores», toca «Reenviar alerta».', 'critico');
 }
 let ocupado = false;
 async function subirDeCola(v, permiso) {
   try {
     await permiso; espera('Revisando el registro…');
-    await subir(v);
+    const r = await subir(v);
     await enBD('cola', 'readwrite', (s) => s.delete(v.id));
     registro = null;
-    mensaje('Visita guardada con su PDF, sus fotos y su respaldo. La ves en «Anteriores».', 'ok');
-  } catch (e) { mensaje('La visita está a salvo en este teléfono, pero aún no se subió: ' + e.message + ' Después toca «Subir ahora».', 'error'); }
+    const lista = 'Visita guardada con su PDF, sus fotos y su respaldo. La ves en «Anteriores».';
+    if (!hayCritico(v)) mensaje(lista, 'ok'); else mensajeAlerta(r, lista + ' ');
+  } catch (e) { mensaje((hayCritico(v) ? 'HALLAZGO CRÍTICO: la alerta por correo NO ha salido. ' + LLAMA + ' ' : '') + 'La visita está a salvo en este teléfono, pero aún no se subió: ' + e.message + ' Después toca «Subir ahora».', hayCritico(v) ? 'critico' : 'error'); }
   finally { espera(''); await pintarCola(); }
 }
 async function guardar() {
@@ -614,6 +631,7 @@ async function guardar() {
     clearTimeout(relojBorrador);
     await enBD('cola', 'readwrite', (s) => s.put(v));
     visita = visitaNueva(); await guardarBorrador(); $('borrador-estado').textContent = ''; pintarVisita(); pintarObras();
+    await pintarCola(); // de inmediato: si no hay señal, se ve que falta subirla
     await subirDeCola(v, permiso);
   } catch (e) { mensaje('No se pudo guardar en el teléfono: ' + e.message + ' No cierres la app.', 'error'); await pintarCola().catch(() => {}); }
   finally { ocupado = false; $('guardar').disabled = false; $('guardar').textContent = 'Guardar visita'; }
@@ -624,7 +642,7 @@ function pedirPermiso() { const p = conectar(); p.catch(() => {}); return p; }
 async function pintarCola() {
   const cola = await enBD('cola', 'readonly', (s) => s.getAll());
   $('pendientes').innerHTML = cola.length ? '<div class="card"><h2>Visitas por subir (' + cola.length + ')</h2>' + cola.map((v) =>
-    '<div class="reg"><h3>' + esc(v.obra + ' · ' + v.obraNombre) + '</h3><p>Visita del ' + fechaCL(v.fecha) + '. Está solo en este teléfono.</p><div class="acciones"><button type="button" class="btn lleno chico" data-subir="' + esc(v.id) + '">Subir ahora</button><button type="button" class="btn chico" data-bajar="' + esc(v.id) + '">Descargar PDF</button></div></div>').join('') + '</div>' : '';
+    '<div class="reg' + (hayCritico(v) ? ' critico' : '') + '"><h3>' + esc(v.obra + ' · ' + v.obraNombre) + '</h3>' + (hayCritico(v) ? '<div class="aviso critico"><b>HALLAZGO CRÍTICO: la alerta por correo NO ha salido.</b> Sale recién cuando subas la visita. ' + LLAMA + '</div>' : '') + '<p>Visita del ' + fechaCL(v.fecha) + '. Está solo en este teléfono.</p><div class="acciones"><button type="button" class="btn lleno chico" data-subir="' + esc(v.id) + '">Subir ahora</button><button type="button" class="btn chico" data-bajar="' + esc(v.id) + '">Descargar PDF</button></div></div>').join('') + '</div>' : '';
 }
 function descargar(v) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(generarPDF(v)); a.download = nombrePDF(v); a.click();
@@ -662,9 +680,16 @@ function pintarFiltro(sel, filas) {
   sel.innerHTML = '<option value="">Todas</option>' + [...m].sort().map(([c, n]) => '<option value="' + esc(c) + '">' + esc(c + ' · ' + n) + '</option>').join('');
   if (m.has(prev)) sel.value = prev;
 }
+const alertaOk = (f) => /^ENVIADA/.test(f.ALERTA);
+async function reenviarAlerta(id, boton) {
+  boton.disabled = true;
+  try { await conectar(); espera('Enviando la alerta…'); const r = await api('reenviarAlerta', { id }); registro = null; await mostrar('anteriores'); mensajeAlerta(r, ''); }
+  catch (e) { mensaje('La alerta NO salió: ' + e.message + ' ' + LLAMA, 'critico'); boton.disabled = false; }
+  finally { espera(''); }
+}
 function pintarVisitas() {
   const o = $('filtro-visitas').value, l = registro.v.filter((f) => !o || f['CÓDIGO OBRA'] === o).sort((a, b) => b.FECHA - a.FECHA || String(b['HORA INICIO']).localeCompare(String(a['HORA INICIO'])));
-  $('lista-visitas').innerHTML = l.map((f) => '<div class="reg"><h3>' + fechaCL(deSerie(f.FECHA)) + ' · ' + esc(f.OBRA) + '</h3><p>' + esc(f['CÓDIGO OBRA'] + ' · ' + f['HORA INICIO'] + ' a ' + f['HORA TÉRMINO'] + '\n' + (f.ÁREA ? 'Visita de ' + f.ÁREA + ': ' : '') + f.VISITANTE + ' (' + f.CARGO + ')\nRegistró: ' + f['REGISTRADO POR'] + ' el ' + f['REGISTRADO EL'] + '\nHallazgos: ' + f['N° HALLAZGOS'] + ' · Otros compromisos: ' + f['N° COMPROMISOS']) + '</p><div class="acciones">' + botonPdf(f['ID VISITA']) + enlaceCarpeta(String(f.CARPETA || '')) + '</div></div>').join('') || '<p class="nota">No hay visitas registradas.</p>';
+  $('lista-visitas').innerHTML = l.map((f) => '<div class="reg"><h3>' + fechaCL(deSerie(f.FECHA)) + ' · ' + esc(f.OBRA) + '</h3><p>' + esc(f['CÓDIGO OBRA'] + ' · ' + f['HORA INICIO'] + ' a ' + f['HORA TÉRMINO'] + '\n' + (f.ÁREA ? 'Visita de ' + f.ÁREA + ': ' : '') + f.VISITANTE + ' (' + f.CARGO + ')\nRegistró: ' + f['REGISTRADO POR'] + ' el ' + f['REGISTRADO EL'] + '\nHallazgos: ' + f['N° HALLAZGOS'] + ' · Otros compromisos: ' + f['N° COMPROMISOS']) + '</p>' + (f.ALERTA ? '<span class="tag ' + (alertaOk(f) ? 'cerrado' : 'critico') + '">' + (alertaOk(f) ? 'Alerta crítica enviada el ' + esc(String(f.ALERTA).slice(8)) : 'Alerta crítica NO enviada') + '</span>' : '') + '<div class="acciones">' + (f.ALERTA && !alertaOk(f) ? '<button type="button" class="btn lleno chico" data-alerta="' + esc(f['ID VISITA']) + '">Reenviar alerta</button>' : '') + botonPdf(f['ID VISITA']) + enlaceCarpeta(String(f.CARPETA || '')) + '</div></div>').join('') || '<p class="nota">No hay visitas registradas.</p>';
   pintarPresencia(o);
 }
 // Quién fue a cada obra y cuándo. La semana va de lunes a domingo. Solo para quien ve todas las visitas: con las propias sería engañoso.
@@ -681,15 +706,16 @@ function pintarPresencia(o) {
   const nunca = obras.filter((b) => rige(b.codigo) && !m.has(b.codigo) && (!o || b.codigo === o));
   $('presencia-nunca').innerHTML = nunca.length ? '<details open><summary>Obras con personal y sin ninguna visita registrada (' + nunca.length + ')</summary><p class="nota">' + nunca.map((b) => esc(b.codigo + ' · ' + b.nombre)).join('<br>') + '</p></details>' : '';
 }
+const urge = (f) => esCritico(f) && f.ESTADO !== 'Cerrado'; // lo crítico abierto va primero
 function pintarSeguimiento() {
   const o = $('filtro-comp').value, cerr = $('ver-cerrados').checked, hoy = aSerie(hoyISO()), g = new Map();
   const deGer = new Map(registro.g.filter((x) => x['ID REGISTRO']).map((x) => [x['ID REGISTRO'], x])), propios = new Set(registro.s.filas.map((f) => f['ID REGISTRO']));
   const ajenas = registro.g.filter((x) => !propios.has(x['ID REGISTRO'])).map((x) => ({ _ger: x.Número, _grupo: 'Registro de Gerencia (FOR-SGC-001)', TIPO: x['Tipo de hallazgo'] || 'Hallazgo', DESCRIPCIÓN: x[COL_DESC], 'PROPUESTA DE SOLUCIÓN': x['Acción aplicable'], RESPONSABLE: respGer(x), PLAZO: x['Plazo de Ejecución'] > 40000 ? Number(x['Plazo de Ejecución']) : '', _plazo: plazoGer(x), ESTADO: x['Fecha de Cierre'] ? 'Cerrado' : 'Abierto', 'FECHA CIERRE': x['Fecha de Cierre'], 'CÓDIGO OBRA': '' }));
-  registro.s.filas.concat(ajenas).filter((f) => (!o || f['CÓDIGO OBRA'] === o || (f._ger && String(f.DESCRIPCIÓN).includes(o))) && (cerr || f.ESTADO !== 'Cerrado')).sort((a, b) => (a.PLAZO || 1e6) - (b.PLAZO || 1e6)).forEach((f) => { const k = f._grupo || f['CÓDIGO OBRA'] + ' · ' + f.OBRA; if (!g.has(k)) g.set(k, []); g.get(k).push(f); });
-  $('lista-comp').innerHTML = [...g].sort((a, b) => a[0].localeCompare(b[0])).map(([k, l]) => '<div class="grupo">' + esc(k) + '</div>' + l.map((f) => {
+  registro.s.filas.concat(ajenas).filter((f) => (!o || f['CÓDIGO OBRA'] === o || (f._ger && String(f.DESCRIPCIÓN).includes(o))) && (cerr || f.ESTADO !== 'Cerrado')).sort((a, b) => urge(b) - urge(a) || (a.PLAZO || 1e6) - (b.PLAZO || 1e6)).forEach((f) => { const k = f._grupo || f['CÓDIGO OBRA'] + ' · ' + f.OBRA; if (!g.has(k)) g.set(k, []); g.get(k).push(f); });
+  $('lista-comp').innerHTML = [...g].sort((a, b) => b[1].some(urge) - a[1].some(urge) || a[0].localeCompare(b[0])).map(([k, l]) => '<div class="grupo">' + esc(k) + '</div>' + l.map((f) => {
     const cer = f.ESTADO === 'Cerrado', ven = !cer && f.PLAZO && f.PLAZO < hoy, comp = f.TIPO === 'Compromiso', rev = deGer.get(f['ID REGISTRO']);
     const ger = f._ger ? 'N° ' + f._ger + ' del FOR-SGC-001. Lo cierra Gerencia.' : rev ? 'Revisado por Gerencia: N° ' + rev.Número + '\nResponsable según Gerencia: ' + respGer(rev) + ' · Plazo: ' + plazoGer(rev) + (rev['Fecha de Cierre'] ? ', cerrado el ' + fechaCL(deSerie(rev['Fecha de Cierre'])) : '') : 'Pendiente de revisión de Gerencia';
-    return '<div class="reg"><span class="tag">' + esc(f.TIPO) + '</span><span class="tag ' + (cer ? 'cerrado' : ven ? 'vencido' : '') + '">' + (cer ? 'Cerrado el ' + fechaCL(deSerie(f['FECHA CIERRE'])) : f.PLAZO ? (ven ? 'Vencido: ' : 'Plazo: ') + fechaCL(deSerie(f.PLAZO)) : 'Plazo: ' + esc(f._plazo || 'por definir')) + '</span><h3>' + esc(f.DESCRIPCIÓN) + '</h3><p>' + (comp ? '' : 'Acción: ' + esc(f['PROPUESTA DE SOLUCIÓN']) + '\n') + 'Responsable: ' + esc(f.RESPONSABLE) + (cer && f['OBSERVACIÓN DE CIERRE'] ? '\nCierre: ' + esc(f['OBSERVACIÓN DE CIERRE']) : '') + '\n' + esc(ger) + '</p>' +
+    return '<div class="reg' + (urge(f) ? ' critico' : '') + '">' + (esCritico(f) ? '<span class="tag' + (cer ? '' : ' critico') + '">CRÍTICO</span>' : '') + '<span class="tag">' + esc(f.TIPO) + '</span><span class="tag ' + (cer ? 'cerrado' : ven ? 'vencido' : '') + '">' + (cer ? 'Cerrado el ' + fechaCL(deSerie(f['FECHA CIERRE'])) : f.PLAZO ? (ven ? 'Vencido: ' : 'Plazo: ') + fechaCL(deSerie(f.PLAZO)) : 'Plazo: ' + esc(f._plazo || 'por definir')) + '</span><h3>' + esc(f.DESCRIPCIÓN) + '</h3><p>' + (comp ? '' : 'Acción: ' + esc(f['PROPUESTA DE SOLUCIÓN']) + '\n') + 'Responsable: ' + esc(f.RESPONSABLE) + (cer && f['OBSERVACIÓN DE CIERRE'] ? '\nCierre: ' + esc(f['OBSERVACIÓN DE CIERRE']) : '') + '\n' + esc(ger) + '</p>' +
       '<div class="acciones">' + (cer || f._ger ? '' : '<button type="button" class="btn lleno chico" data-cerrar="' + esc(f['ID REGISTRO']) + '">Cerrar</button>') + (f._ger ? '' : botonPdf(f['ID VISITA'])) + '</div><div data-form="' + esc(f['ID REGISTRO']) + '"></div></div>';
   }).join('')).join('') || '<p class="nota">No hay compromisos abiertos.</p>';
 }
@@ -739,7 +765,7 @@ $('objetivos').addEventListener('change', () => { visita.objetivos = [...documen
 $('mas-hallazgo').onclick = () => { visita.hallazgos.push({ tipo: 'Hallazgo', descripcion: '', gravedad: '', ubicacion: '', corregido: false, accion: '', responsable: '', plazo: '' }); pintarItems(); cambio(); };
 $('mas-compromiso').onclick = () => { visita.compromisos.push({ accion: '', responsable: '', plazo: '' }); pintarItems(); cambio(); };
 ['hallazgos', 'compromisos'].forEach((l) => {
-  $(l).addEventListener('input', (e) => { const t = e.target, k = t.dataset.k; if (!k) return; visita[l][t.dataset.i][k] = t.type === 'checkbox' ? t.checked : t.value; if (k === 'corregido') pintarItems(); cambio(); });
+  $(l).addEventListener('input', (e) => { const t = e.target, k = t.dataset.k; if (!k) return; visita[l][t.dataset.i][k] = t.type === 'checkbox' ? t.checked : t.value; if (k === 'corregido') pintarItems(); if (k === 'gravedad') { const it = t.closest('.item'), c = t.value === 'Critico'; it.classList.toggle('critico', c); it.querySelector('.aviso.critico').hidden = !c; } cambio(); });
   $(l).addEventListener('click', (e) => { const b = e.target.closest('[data-quitar]'); if (!b) return; visita[l].splice(Number(b.dataset.i), 1); pintarItems(); cambio(); });
 });
 $('mas-foto').onclick = () => $('archivo-foto').click();
@@ -769,7 +795,7 @@ $('pendientes').addEventListener('click', async (e) => {
 });
 $('filtro-visitas').onchange = pintarVisitas; $('filtro-comp').onchange = pintarSeguimiento; $('ver-cerrados').onchange = () => registro && pintarSeguimiento();
 $('lista-comp').addEventListener('click', (e) => { const d = e.target.dataset; if (d.cerrar) abrirCierre(d.cerrar); else if (d.confirmar) cerrarCompromiso(d.confirmar, e.target); });
-['lista-comp', 'lista-visitas'].forEach((k) => $(k).addEventListener('click', (e) => { if (e.target.dataset.pdf) verPdf(e.target.dataset.pdf, e.target); }));
+['lista-comp', 'lista-visitas'].forEach((k) => $(k).addEventListener('click', (e) => { if (e.target.dataset.pdf) verPdf(e.target.dataset.pdf, e.target); else if (e.target.dataset.alerta) reenviarAlerta(e.target.dataset.alerta, e.target); }));
 $('lpdp-check').onchange = (e) => { $('lpdp-btn').disabled = !e.target.checked; };
 $('lpdp-btn').onclick = () => { guardarLocal('senercom_lpdp_visitas_v1', 1); $('lpdp-banner').hidden = true; };
 $('lpdp-banner').hidden = !!leerLocal('senercom_lpdp_visitas_v1', 0);

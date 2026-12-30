@@ -1,6 +1,6 @@
 // Visitas a terreno (PWA-SSO-005). Primero la red; sin señal, la copia guardada.
 // Solo toca los archivos de la app y la librería del PDF: Google y Apps Script pasan directo (lección 11).
-const CACHE_NAME = 'visitas-terreno-v11';
+const CACHE_NAME = 'visitas-terreno-v12';
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const ASSETS = ['./', './index.html', './manifest.json', './logo.png', './icon-192.png', './icon-512.png', JSPDF];
 
